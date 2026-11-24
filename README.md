@@ -1,125 +1,143 @@
 # Audio Cleaner
 
-A cross‑platform desktop application that **removes background noise from any video’s audio track** using the
-[DeepFilterNet 3] neural noise‑suppression model and an intuitive **PyQt 6** interface.  
-It extracts the soundtrack, denoises it with DeepFilterNet, then remuxes the cleaned audio back into the
-original video with FFmpeg – all in one click.
+Audio Cleaner removes background noise from the voice in your videos and recordings, on your own computer. Drop in a
+file, and you get it back with the voice clear and the hiss, hum, wind, keyboard and room noise gone. Nothing is
+uploaded: after setup it works offline.
 
----
+- **Noise removal** that keeps the voice natural, with four strengths from Gentle to Maximum and a stronger remover
+  for recordings where the noise is nearly as loud as the voice
+- **Automatic best settings**: each file is listened to first and gets the cleanup that fits it
+- **Leveling**: evens out the voice and sets the loudness for podcasts, YouTube or broadcast
+- **Rebuilds the voice** of recordings made in echoey rooms, and of phone calls and other dull, low-quality recordings
+- **Removes speaker echo** when your recording has the desktop sound on its own audio track (OBS can record that)
+- **Subtitles and transcripts**: SRT, VTT or plain text, or put right into the video, in 28 languages
+- Video stays as it is: only the sound is replaced, and you can save just the sound, another file type or a smaller
+  picture size
+- A queue for many files at once, a before/after player, and a history of what you cleaned
 
-## Key Features
+## Download
 
-* **Point‑and‑click GUI** built with PyQt 6 – no command line needed.  
-* **Preview player** – play the source or cleaned video inside the app.  
-* Adjustable **attenuation limit slider** (1‑60 dB) or a safe recommended default.  
-* **Progress bar & status messages** courtesy of a background QThread worker.  
-* Automatic **remux** step strips problematic metadata (e.g. Sony *rtmd*) before processing.  
-* Works with **MP4, MOV, AVI, MKV** and any format FFmpeg can decode.  
-* Cross‑platform: Windows, macOS, Linux (tested on Python 3.9+).  
-* Clean shutdown & temp‑file cleanup even on errors.  
+Get the installer from the [latest release](https://github.com/BenjaminDanker/Audio-Cleaner/releases/latest):
 
----
+| Your computer | File |
+|---|---|
+| Windows 10 or 11 (64-bit) | `AudioCleaner-<version>-Windows.exe` |
+| Mac with Apple silicon (M1 and newer) | `AudioCleaner-<version>-Mac-Apple-silicon.pkg` |
+| Mac with an Intel processor | `AudioCleaner-<version>-Mac-Intel.pkg` |
 
-## Quick Start
+Not sure which Mac you have? Apple menu > About This Mac: "Chip" means Apple silicon, "Processor" means Intel. macOS 14
+or newer is needed.
 
-```bash
-# 1 – Clone this repository
-git clone https://github.com/your‑username/audio-cleaner.git
-cd audio-cleaner
+Setup downloads the models once (about 2.1 GB), from Hugging Face. The app looks for a newer version when it starts and updates
+itself; you can switch that off in Settings.
 
-# 2 – Create & activate a virtual environment (optional but recommended)
-python -m venv .venv
-source .venv/bin/activate   # On Windows: .venv\Scripts\activate
+## Build it yourself
 
-# 3 – Install dependencies
-pip install -r requirements.txt
+One script per system does everything, from a fresh clone to the installer: it builds the noise-removal library and
+FFmpeg from source, sets up Python with every package pinned by hash, runs the tests, packages the app, checks the
+packaged app and builds the installer. The first run takes a while (FFmpeg and the noise library compile from source);
+later runs reuse what was built.
 
-# 4 – Download the DeepFilterNet 3 model (≈ 30 MB)
-python -m df --download-models
+### Windows 10/11 (64-bit)
 
-# 5 – Run the app
-python deep.py
+You need:
+
+- Python 3.12: `winget install Python.Python.3.12`
+- Git for Windows: `winget install Git.Git`
+- Rust: https://rustup.rs, with Visual Studio Build Tools and its "Desktop development with C++" workload
+- Inno Setup 6: `winget install JRSoftware.InnoSetup`
+- MSYS2: `winget install MSYS2.MSYS2` (FFmpeg is compiled in it)
+
+Then, in PowerShell:
+
+```powershell
+git clone https://github.com/BenjaminDanker/Audio-Cleaner.git
+cd Audio-Cleaner
+powershell -ExecutionPolicy Bypass -File desktop\packaging\build_windows.ps1
 ```
 
-The first launch will prompt you to select an **input video** and a **save location**.  
-Click **“Denoise Video”** and let the progress bar reach 100 %. Voilà – background noise gone!
+The installer is `build\windows\out\AudioCleaner-Setup-x64.exe`. Add `-SkipTests` to skip the tests.
 
----
+### macOS 14 or newer
 
-## Requirements
+You need:
 
-| Package | Tested Version | Notes |
-|---------|---------------|-------|
-| **Python** | 3.9 – 3.12 | |
-| [deepfilternet] | ≥ 0.4 |
-| **PyQt6** | ≥ 6.5 | GUI, multimedia widgets |
-| **moviepy** | ≥ 1.0 | Video I/O |
-| **soundfile** | ≥ 0.12 | WAV read/write |
-| **imageio‑ffmpeg** | ≥ 0.4 | FFmpeg binary download helper |
-| **Torch** |
-| **TorchAudio** |
+- Xcode command line tools: `xcode-select --install`
+- Homebrew, then `brew install python@3.12 pkgconf` (on an Intel Mac also `brew install nasm`)
+- Rust: https://rustup.rs
 
-A pre‑filled **`requirements.txt`** is provided for your convenience.
+Then:
 
----
-
-## How It Works
-
-```text
-           ┌────────────┐ 1. Extract audio with MoviePy
-Input MP4 ─► Remux step ├──────────┐
-           └────────────┘          │
-                                   ▼
-                            2. Denoise WAV
-                               with DF‑Net
-                                   ▼
-           ┌────────────┐ 3. Combine audio & video with FFmpeg
-Clean MP4 ◄─┤  FFmpeg   │
-           └────────────┘
+```sh
+git clone https://github.com/BenjaminDanker/Audio-Cleaner.git
+cd Audio-Cleaner
+desktop/packaging/build_macos.sh
 ```
 
-The heavy lifting is done in `DenoiseWorker` (see **deep.py**) running in its own
-QThread so the UI stays responsive.
+The installer is `build/macos/out/AudioCleaner-macOS-<arm64|x86_64>.pkg`, for the kind of Mac you built it on. Set
+`SKIP_TESTS=1` to skip the tests. Without a Developer ID (see the comment at the top of the script) the app is not
+signed, so macOS asks you to confirm the first time you open it.
 
----
+### Running it from source
 
-## Packaging a Standalone Executable *(optional)*
+After the build script has run once, its Python environment and the folder with the native pieces (`vendor`) are in
+`build/<system>/`, and the app runs straight from the source:
 
-Install PyInstaller, then:
+Windows (PowerShell):
 
-```bash
-pyinstaller --noconfirm --windowed --onefile \
-  --add-data "models/DeepFilterNet3:models/DeepFilterNet3" \
-  --add-binary "$(python - <<'PY'
-import imageio_ffmpeg, sys, os; print(imageio_ffmpeg.get_ffmpeg_exe()+os.pathsep+'ffmpeg')
-PY)":. \
-  deep.py
+```powershell
+build\windows\venv\Scripts\Activate.ps1
+$env:PYTHONPATH = "desktop;common"; $env:ACW_DESKTOP_VENDOR = "build\windows\vendor"
+python -m audio_cleaner_desktop
 ```
 
-The resulting **`dist/deep`** (or **`deep.exe`** on Windows) can be shipped
-without requiring Python on the end‑user’s machine.
+macOS:
 
----
+```sh
+source build/macos/venv/bin/activate
+export PYTHONPATH=desktop:common ACW_DESKTOP_VENDOR=build/macos/vendor
+python -m audio_cleaner_desktop
+```
 
-## Troubleshooting
+The same environment runs the tests and the command line:
 
-| Symptom | Possible Cause / Fix |
-|---------|----------------------|
-| **“Core dependencies missing”** in status bar | `pip install -r requirements.txt` |
-| No audio in output | Set console=true in VideoDenoiser.spec when creating an executable |
-| **FFmpeg executable not found** | `pip install imageio‑ffmpeg` or add FFmpeg to PATH. |
-| Crash when loading video | Some raw camera files have invalid edit lists – the built‑in *remux* step usually fixes this. |
+```sh
+QT_QPA_PLATFORM=offscreen python -m pytest -q common/tests desktop/tests
+python -m audio_cleaner_desktop --cli talk.mp4 -o cleaned/              # no window; --help lists every option
+python -m audio_cleaner_desktop --cli talk.mp4 --output-name talk.mp3    # just the sound
+python -m audio_cleaner_desktop --download-models                       # the noise, subtitle and restoration models
+python -m audio_cleaner_desktop --selftest                              # checks the native pieces
+```
 
----
+### What the scripts do, step by step
 
-## License
+Each of these starts with a comment that says how to run it on its own:
 
-Distributed under the **MIT License** – see [`LICENSE`](LICENSE) for details.
+1. `native/deepfilter/build.sh native`: the DeepFilterNet library (libDF), from a pinned commit with one patch
+2. `desktop/packaging/build_ffmpeg.sh`: FFmpeg with only LGPL parts, linked statically, from pinned source tarballs
+3. `desktop/packaging/prepare_vendor.py`: puts the native pieces in one folder, checks every file against its pinned
+   SHA-256 and writes the licence notices (the models are not in the app: setup and the app download them from
+   Hugging Face, every file pinned and checked; `desktop/packaging/check_model_urls.py` checks they are all there)
+4. `desktop/packaging/audio_cleaner.spec`: packages the app with PyInstaller (then `--selftest --gui` on the result)
+5. `desktop/packaging/windows/AudioCleaner.iss` (Inno Setup) or `desktop/packaging/macos/make_pkg.sh`: the installer
 
----
+## What is in here
 
-## Acknowledgements
+- `desktop/`: the app. `audio_cleaner_desktop/engine.py` cleans one file, `gui/` is the window (PySide6), `cli.py` the
+  command line; `packaging/` builds the installers; `tests/`
+- `common/`: the cleaning itself (`acw_common`): noise removal, leveling, rebuilding the voice,
+  echo removal, subtitles, FFmpeg handling
+- `native/deepfilter/`: how the DeepFilterNet library is built
 
-* [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet) by **A. Rosenkranz et al.**
-* [MoviePy](https://zulko.github.io/moviepy/) – video editing in Python  
-* **FFmpeg** – the Swiss‑Army knife of video processing
+## Licences
+
+Noise removal uses [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet) (MIT / Apache-2.0) and
+[DPDFNet](https://github.com/ceva-ip/DPDFNet) (Apache-2.0). The notices of every component in the app are in
+`desktop/packaging/licenses` and in the app's About box.
+
+Audio Cleaner is open source under the [MIT License](LICENSE).
+
+## Questions and problems
+
+Found a bug, or something doesn't build? [Open an issue](https://github.com/BenjaminDanker/Audio-Cleaner/issues).
+For anything else, there is a contact form at https://audiocleaner.live/contact.
